@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario de Adviento de Amor y Navidad</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Great Vibes, Dancing Script, Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS & JS (OpenStreetMap) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="antialiased selection:bg-[#a82039] selection:text-white">
+
+  <!-- Canvas de nieve y destellos dorados -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       PANTALLA 1: BIENVENIDA Y NOMBRES DE LA PAREJA
+       ========================================================= -->
+  <section id="welcome-screen" class="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="glass-romantic max-w-lg w-full rounded-3xl p-7 sm:p-10 text-center animate-pop relative overflow-hidden">
+      <!-- Adornos superiores -->
+      <div class="flex justify-center items-center gap-3 text-2xl sm:text-3xl mb-3 animate-float">
+        <span>✨</span>
+        <span>🎄</span>
+        <span>❤️</span>
+        <span>🎁</span>
+        <span>✨</span>
+      </div>
+
+      <p class="uppercase tracking-[0.25em] text-xs font-semibold text-[#f5d061] mb-2">
+        Una sorpresa mágica cada día
+      </p>
+
+      <h1 class="font-romantic text-4xl sm:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-[#f5d061] via-[#ffccd5] to-[#f5d061] leading-tight mb-3 py-1">
+        Calendario de Adviento de Amor
+      </h1>
+
+      <p class="text-sm sm:text-base text-rose-100/80 mb-7 leading-relaxed">
+        Personalicemos este rincón navideño con los nombres de los protagonistas de esta historia.
+      </p>
+
+      <form id="couple-form" class="space-y-4 text-left">
+        <div>
+          <label for="girl-name-input" class="block text-xs font-semibold uppercase tracking-wider text-[#ffccd5] mb-1.5">
+            Nombre de la chica 💖
+          </label>
+          <input
+            type="text"
+            id="girl-name-input"
+            required
+            maxlength="30"
+            placeholder="Ej. Valeria"
+            class="w-full px-4 py-3.5 rounded-2xl bg-[#070d1f]/80 border border-[#f5d061]/35 text-white placeholder-slate-400 focus:outline-none focus:border-[#f5d061] focus:ring-2 focus:ring-[#f5d061]/25 transition"
+          />
+        </div>
+
+        <div>
+          <label for="boy-name-input" class="block text-xs font-semibold uppercase tracking-wider text-[#f5d061] mb-1.5">
+            Nombre del chico 💫
+          </label>
+          <input
+            type="text"
+            id="boy-name-input"
+            required
+            maxlength="30"
+            placeholder="Ej. Mateo"
+            class="w-full px-4 py-3.5 rounded-2xl bg-[#070d1f]/80 border border-[#f5d061]/35 text-white placeholder-slate-400 focus:outline-none focus:border-[#f5d061] focus:ring-2 focus:ring-[#f5d061]/25 transition"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full mt-4 py-4 px-6 rounded-2xl font-semibold text-base text-[#070d1f] bg-gradient-to-r from-[#f5d061] via-[#f7dc81] to-[#d4af37] hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-[#d4af37]/25 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>Comenzar nuestro Adviento</span>
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA 2: APLICACIÓN PRINCIPAL DEL CALENDARIO
+       ========================================================= -->
+  <div id="main-app" class="relative z-10 hidden min-h-screen flex flex-col">
+
+    <!-- Barra Superior de Navegación y Roles -->
+    <header class="sticky top-0 z-30 bg-[#070d1f]/85 backdrop-blur-xl border-b border-[#f5d061]/20">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Marca / Editar nombres -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#a82039] to-[#80182b] border border-[#f5d061]/50 flex items-center justify-center text-xl shadow-md">
+            💝
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="header-couple-badge" class="font-serif-luxury font-bold text-sm sm:text-base text-[#f5d061]">
+                Ella & Él
+              </span>
+              <button
+                id="btn-edit-names"
+                onclick="openEditNamesModal()"
+                title="Editar nombres de la pareja"
+                class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-rose-200 transition cursor-pointer"
+              >
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <p id="header-mode-subtitle" class="text-[11px] text-rose-200/75">
+              Modo Editor (Administrador)
+            </p>
+          </div>
+        </div>
+
+        <!-- Selector de modos: se oculta al abrir un enlace compartido -->
+        <div id="admin-mode-controls" class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-mode-admin"
+            onclick="setAppMode('admin')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span>Editor</span>
+          </button>
+
+          <button
+            id="btn-mode-preview"
+            onclick="setAppMode('preview')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span>Vista previa</span>
+          </button>
+
+          <button
+            id="btn-mode-couple"
+            onclick="setAppMode('couple')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span>Modo pareja</span>
+          </button>
+
+          <button
+            onclick="openShareModal()"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#a82039] to-[#80182b] hover:brightness-110 text-white border border-[#f5d061]/40 shadow-md transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="share-2" class="w-4 h-4 text-[#f5d061]"></i>
+            <span>Compartir con mi pareja</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Herramientas Contextual según el Modo -->
+      <!-- 1. Barra del Modo Editor -->
+      <div id="bar-admin" class="bg-[#111c3a]/90 border-t border-[#f5d061]/15 px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 text-rose-100/90">
+            <span class="inline-block w-2 h-2 rounded-full bg-[#f5d061]"></span>
+            <span>Haz clic en cualquier casilla para <strong>agregar o editar</strong> su sorpresa (19 formatos disponibles).</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 text-rose-200">
+              <span>Duración:</span>
+              <select
+                id="total-days-select"
+                onchange="changeTotalDays(this.value)"
+                class="bg-[#070d1f] border border-[#f5d061]/40 rounded-lg px-2.5 py-1 text-[#f5d061] font-semibold focus:outline-none"
+              >
+                <option value="24">24 días (Navidad)</option>
+                <option value="31">31 días (Todo Diciembre)</option>
+              </select>
+            </label>
+
+            <button
+              onclick="loadSampleContent()"
+              class="px-3 py-1.5 rounded-lg bg-[#f5d061]/15 hover:bg-[#f5d061]/25 text-[#f5d061] border border-[#f5d061]/40 font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Cargar ejemplos mágicos</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Barra de Vista Previa (Simulador de Días para Admin) -->
+      <div id="bar-preview" class="hidden bg-gradient-to-r from-[#2c0b1e] via-[#182246] to-[#2c0b1e] border-t border-[#f5d061]/30 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-[#f5d061] text-[#070d1f] font-bold text-xs uppercase tracking-wider">
+              Simulador Admin
+            </span>
+            <span class="text-xs sm:text-sm text-rose-100">
+              Simulando hasta el <strong id="sim-current-label" class="text-[#f5d061]">Día 1</strong> (Días 1 al <span id="sim-range-label">1</span> desbloqueados)
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button onclick="setSimulatedDay(1)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-[#f5d061] hover:text-[#070d1f] text-xs font-semibold transition cursor-pointer">
+              Simular Día 1
+            </button>
+            <button onclick="setSimulatedDay(2)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-[#f5d061] hover:text-[#070d1f] text-xs font-semibold transition cursor-pointer">
+              Simular Día 2
+            </button>
+            <button onclick="setSimulatedDay(3)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-[#f5d061] hover:text-[#070d1f] text-xs font-semibold transition cursor-pointer">
+              Simular Día 3
+            </button>
+            <button onclick="advanceSimulatedDay()" class="px-3 py-1.5 rounded-lg bg-[#a82039] hover:bg-[#c22744] text-white border border-[#f5d061]/40 text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+              <span>Avanzar día (+1)</span>
+              <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i>
+            </button>
+
+            <select
+              id="sim-day-select"
+              onchange="setSimulatedDay(Number(this.value))"
+              class="bg-[#070d1f] border border-[#f5d061]/40 rounded-lg px-2.5 py-1.5 text-xs text-[#f5d061] font-semibold focus:outline-none"
+            ></select>
+
+            <button onclick="resetSimulatedDayToToday()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-rose-200 text-xs font-semibold transition cursor-pointer">
+              Reiniciar a hoy
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Barra de Modo Pareja (Bloqueo Real por Fecha) -->
+      <div id="bar-couple" class="hidden bg-[#80182b]/40 border-t border-[#ffccd5]/25 px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-rose-100">
+            <i data-lucide="calendar-heart" class="w-4 h-4 text-[#f5d061]"></i>
+            <span id="couple-date-status">
+              Bloqueo automático activo según la fecha real.
+            </span>
+          </div>
+          <span class="text-[#ffccd5] font-medium">
+            Cada día se abre en su fecha correspondiente ✨
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Romántico -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div class="text-center max-w-3xl mx-auto mb-9">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-[#f5d061]/30 text-xs text-[#f5d061] mb-4">
+          <span>❄️</span>
+          <span id="hero-dedication">24 días de amor, recuerdos y sorpresas navideñas</span>
+          <span>🎄</span>
+        </div>
+
+        <h1 id="main-calendar-title" class="font-romantic text-4xl sm:text-6xl md:text-7xl text-transparent bg-clip-text bg-gradient-to-r from-[#f5d061] via-[#ffccd5] to-[#f5d061] leading-tight py-1">
+          Calendario de Adviento de Chica & Chico
+        </h1>
+
+        <p id="main-calendar-subtitle" class="text-sm sm:text-base text-rose-100/80 mt-2">
+          Abre cada casilla día tras día y descubre una pequeña muestra de cuánto te quiero.
+        </p>
+
+        <!-- Resumen de progreso -->
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs text-rose-200/80">
+          <div class="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#a82039] border border-[#f5d061]"></span>
+            <span id="stats-configured">0 sorpresas listas</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f48fb1]"></span>
+            <span id="stats-opened">0 días abiertos</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuadrícula de Días del Calendario -->
+      <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
+        <!-- Renderizado dinámicamente por JS -->
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-6 px-4 text-center text-xs text-rose-200/60">
+      <p id="footer-love-note">Hecho con amor infinito para esta Navidad ✨❤️</p>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: EDITOR DE DÍA (LAS 19 OPCIONES)
+       ========================================================= -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-[#040814]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-romantic w-full max-w-3xl rounded-3xl p-5 sm:p-8 my-auto max-h-[92vh] overflow-y-auto animate-pop relative">
+      <!-- Cabecera Modal -->
+      <div class="flex items-center justify-between border-b border-[#f5d061]/20 pb-4 mb-5">
+        <div>
+          <span class="text-xs uppercase tracking-widest text-[#f5d061] font-semibold">Configurar Sorpresa</span>
+          <h2 id="editor-modal-title" class="font-serif-luxury text-2xl sm:text-3xl font-bold text-white">
+            Día 1
+          </h2>
+        </div>
+        <button onclick="closeEditorModal()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Paso A: Selector de las 19 opciones -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-[#ffccd5] mb-3">
+          1. Elige el tipo de sorpresa para este día (19 opciones):
+        </label>
+        <div id="option-type-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-56 overflow-y-auto pr-1">
+          <!-- Botones de las 19 opciones generados por JS -->
+        </div>
+      </div>
+
+      <!-- Paso B: Formulario Dinámico según la opción elegida -->
+      <form id="day-editor-form" class="space-y-4">
+        <div id="dynamic-editor-fields" class="bg-[#070d1f]/70 border border-[#f5d061]/25 rounded-2xl p-4 sm:p-5 space-y-4">
+          <!-- Campos dinámicos inyectados por JS -->
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button
+            type="button"
+            id="btn-delete-day"
+            onclick="deleteCurrentDayContent()"
+            class="px-4 py-2.5 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-500/30 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Vaciar día</span>
+          </button>
+
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button
+              type="button"
+              onclick="closeEditorModal()"
+              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-rose-100 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#f5d061] to-[#d4af37] hover:brightness-110 text-[#070d1f] font-bold text-xs sm:text-sm shadow-lg transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Guardar sorpresa</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: VISTA DEL DÍA (TARJETA CENTRADA CON BOTÓN ← VOLVER)
+       ========================================================= -->
+  <div id="day-viewer-modal" class="fixed inset-0 z-50 hidden bg-[#040814]/88 backdrop-blur-lg flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-romantic w-full max-w-2xl rounded-3xl p-5 sm:p-8 my-auto max-h-[92vh] overflow-y-auto animate-pop relative">
+      <!-- Encabezado superior con botón ← Volver y Día X -->
+      <div class="flex items-center justify-between border-b border-[#f5d061]/25 pb-4 mb-6">
+        <button
+          onclick="closeDayViewer()"
+          class="px-4 py-2 rounded-xl bg-white/10 hover:bg-[#f5d061] hover:text-[#070d1f] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>← Volver</span>
+        </button>
+
+        <div class="text-center">
+          <span id="viewer-day-badge" class="text-[11px] uppercase tracking-[0.2em] text-[#f5d061] font-semibold block">
+            Sorpresa Especial
+          </span>
+          <h2 id="viewer-day-title" class="font-serif-luxury text-2xl sm:text-3xl font-bold text-white">
+            Día 1
+          </h2>
+        </div>
+
+        <div class="w-20 flex justify-end">
+          <span id="viewer-day-icon" class="text-2xl">🎁</span>
+        </div>
+      </div>
+
+      <!-- Contenedor Central del Contenido del Día -->
+      <div id="viewer-content-body" class="space-y-5">
+        <!-- Renderizado dinámico de cada una de las 19 opciones -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: AVISO ROMÁNTICO DE DÍA BLOQUEADO
+       ========================================================= -->
+  <div id="locked-modal" class="fixed inset-0 z-50 hidden bg-[#040814]/88 backdrop-blur-lg flex items-center justify-center p-4">
+    <div class="glass-romantic max-w-md w-full rounded-3xl p-7 sm:p-8 text-center animate-pop border-2 border-[#f5d061]/45">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#80182b] to-[#4a0b17] border border-[#f5d061] flex items-center justify-center text-3xl shadow-lg animate-float">
+        🔒
+      </div>
+
+      <p class="text-xs uppercase tracking-[0.22em] text-[#f5d061] font-semibold mb-1">
+        ¡Aún no es momento!
+      </p>
+
+      <h3 id="locked-modal-title" class="font-romantic text-4xl text-[#ffccd5] mb-3">
+        Paciencia, mi amor...
+      </h3>
+
+      <p id="locked-modal-message" class="text-sm sm:text-base text-rose-100/90 leading-relaxed mb-5">
+        Esta sorpresa está guardada bajo llave navideña.
+      </p>
+
+      <div class="bg-[#070d1f]/80 border border-[#f5d061]/30 rounded-2xl p-4 mb-6">
+        <p class="text-xs text-rose-200/75 uppercase tracking-wider mb-1">Fecha de apertura</p>
+        <p id="locked-modal-date" class="text-lg font-bold text-[#f5d061]">
+          15 de Diciembre
+        </p>
+        <p id="locked-modal-countdown" class="text-xs text-[#ffccd5] mt-1">
+          Faltan pocos días ✨
+        </p>
+      </div>
+
+      <button
+        onclick="closeLockedModal()"
+        class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#a82039] to-[#80182b] hover:brightness-110 text-white font-semibold border border-[#f5d061]/40 transition cursor-pointer"
+      >
+        Entendido, esperaré con ilusión ❤️
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: COMPARTIR CON MI PAREJA
+       ========================================================= -->
+  <div id="share-modal" class="fixed inset-0 z-50 hidden bg-[#040814]/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-romantic max-w-lg w-full rounded-3xl p-6 sm:p-8 animate-pop">
+      <div class="flex items-center justify-between border-b border-[#f5d061]/20 pb-3 mb-4">
+        <h3 class="font-serif-luxury text-xl sm:text-2xl font-bold text-[#f5d061] flex items-center gap-2">
+          <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+          <span>Compartir con mi pareja</span>
+        </h3>
+        <button onclick="closeShareModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-rose-100/85 leading-relaxed mb-4">
+        Este enlace abrirá el calendario directamente en <strong>Modo Pareja</strong> (con los nombres de <span id="share-names-label" class="text-[#f5d061] font-semibold">ustedes</span> y el bloqueo automático por fecha activado).
+      </p>
+
+      <div class="space-y-3">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-[#ffccd5]">
+          Enlace listo para enviar:
+        </label>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="share-url-input"
+            readonly
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#070d1f] border border-[#f5d061]/35 text-xs text-rose-100 focus:outline-none"
+          />
+          <button
+            onclick="copyShareUrl()"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#f5d061] to-[#d4af37] text-[#070d1f] font-bold text-xs hover:brightness-110 transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copiar</span>
+          </button>
+        </div>
+        <p id="share-size-note" class="text-[11px] text-rose-200/70 leading-relaxed">
+          💡 Nota: Las cartas, enlaces, vales, quizzes y demás textos se incluyen en el enlace. Las fotos y videos elegidos desde tu PC se guardan localmente y NO viajan en el enlace. Para que tu pareja pueda verlos desde su celular o computadora, primero hay que alojarlos en un servicio externo (por ejemplo, Supabase Storage) y compartir sus URLs.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: EDITAR NOMBRES DE LA PAREJA
+       ========================================================= -->
+  <div id="edit-names-modal" class="fixed inset-0 z-50 hidden bg-[#040814]/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-romantic max-w-md w-full rounded-3xl p-6 sm:p-7 animate-pop">
+      <div class="flex items-center justify-between border-b border-[#f5d061]/20 pb-3 mb-4">
+        <h3 class="font-serif-luxury text-xl font-bold text-[#f5d061]">Editar nombres</h3>
+        <button onclick="closeEditNamesModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="edit-names-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-[#ffccd5] mb-1">Nombre de la chica 💖</label>
+          <input type="text" id="edit-girl-name" required maxlength="30" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070d1f] border border-[#f5d061]/35 text-white focus:outline-none focus:border-[#f5d061]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-[#f5d061] mb-1">Nombre del chico 💫</label>
+          <input type="text" id="edit-boy-name" required maxlength="30" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070d1f] border border-[#f5d061]/35 text-white focus:outline-none focus:border-[#f5d061]" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#f5d061] to-[#d4af37] text-[#070d1f] font-bold text-sm cursor-pointer">
+          Guardar nombres
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT COMPLETO DE LA APLICACIÓN
+       ========================================================= -->
+  <script src="app.js"></script>
+</body>
+</html>
